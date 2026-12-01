@@ -84,6 +84,31 @@
   function fit() { sc = Math.min(innerWidth / W, innerHeight / H); stage.style.setProperty('--sc', sc); }
   fit(); addEventListener('resize', fit);
 
+  /* ───────── скрімер: один раз за завантаження, на вході на слайд із data-scare.
+     Вимкнути: ?noscare в адресі. Закрити раніше: Esc. ───────── */
+  const scareEl = $('#scare'), scareVid = $('#scareVid'), scareBg = $('#scareBg');
+  let scareOn = false, scared = /noscare/.test(location.search) || !scareEl;
+  function scare() {
+    if (scared) return;
+    scared = scareOn = true;
+    scareVid.currentTime = 0; scareVid.volume = 1; scareVid.muted = false;
+    scareEl.classList.remove('out'); scareEl.hidden = false;
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    scareVid.play().catch(() => { scareVid.muted = true; scareVid.play().catch(() => {}); });
+    if (scareBg) { scareBg.currentTime = 0; scareBg.play().catch(() => {}); }
+  }
+  function endScare() {
+    if (!scareOn) return;
+    scareOn = false; scareVid.pause(); scareBg?.pause();
+    scareEl.classList.add('out');
+    setTimeout(() => { scareEl.hidden = true; scareEl.classList.remove('out'); }, 520);
+  }
+  if (scareVid) scareVid.addEventListener('ended', endScare);
+  // перший дотик/клавіша «розблоковує» звук у браузері заздалегідь
+  const unlock = () => { if (!scareVid || scared) return; scareVid.muted = true; scareVid.play().then(() => { if (scareOn) return; scareVid.pause(); scareVid.currentTime = 0; scareVid.muted = false; }).catch(() => {}); };
+  addEventListener('pointerdown', unlock, { once: true });
+  addEventListener('keydown', unlock, { once: true });
+
   /* ───────── перехід між слайдами ───────── */
   let cur = -1;
   const seen = new Set();
@@ -93,6 +118,7 @@
     i = Math.max(0, Math.min(N - 1, i));
     if (i === cur) { if (slides[i]._steps) setStep(i, step); return; }
     const out = slides[cur], inn = slides[i];
+    if (inn.hasAttribute('data-scare') && cur === i - 1) scare();
     if (out) {
       out.classList.remove('is-active'); out.classList.add('is-leaving');
       clearTimeout(out._t);
@@ -211,6 +237,7 @@
 
   document.addEventListener('keydown', e => {
     const k = e.key;
+    if (scareOn) { e.preventDefault(); if (k === 'Escape') endScare(); return; }
     if (!lb.hidden) { if (['Escape', ' ', 'Enter'].includes(k)) { e.preventDefault(); closeLb(); } return; }
     if (k === 'Enter' && slides[cur] && slides[cur]._steps && e.target.classList?.contains('shot')) { const s = slides[cur]._shot; if (s) return openLb(s.src, s.cap); }
     if (menuOpen && (k === 'Escape' || /^[mMьЬ]$/.test(k))) return toggleMenu(false);
@@ -226,7 +253,7 @@
   let acc = 0, lockUntil = 0;
   addEventListener('wheel', e => {
     e.preventDefault();
-    if (menuOpen || !lb.hidden) return;
+    if (menuOpen || !lb.hidden || scareOn) return;
     const now = performance.now();
     if (now < lockUntil) { lockUntil = Math.max(lockUntil, now + 140); return; }
     acc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
@@ -236,6 +263,7 @@
   let tx = 0, ty = 0;
   addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
   addEventListener('touchend', e => {
+    if (scareOn) return;
     const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 50) return;
     if (!lb.hidden) { closeLb(); return; }
