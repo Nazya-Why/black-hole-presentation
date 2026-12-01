@@ -69,7 +69,7 @@ void main() {
   vec2 bp = p - n * min(pull, r * 1.6);
   // ── вихор: застиглий спіральний закрут + повільне обертання всієї туманності як одного цілого.
   //    (Різна швидкість для різних радіусів з часом накручувала б туманність у суцільні кільця.)
-  float sw = ph * .045 + 1.1 / (.6 + rr * rr * .18);
+  float sw = ph * .07 + 1.1 / (.6 + rr * rr * .18);
   bp = c + rot(sw) * (bp - c);
 
   // ── зорі
@@ -243,7 +243,7 @@ void main() {
     mouse.y += (mouse.ty - mouse.y) * km;
     inv += (invTo - inv) * (1 - Math.exp(-dt * 3.2));
 
-    phase += dt * rate * (.16 + 1.5 * kp);
+    phase += dt * rate * (.32 + 1.6 * kp);     // базова швидкість обертання
     const breathe = 1 + Math.sin(time * .35) * .012;
 
     gl.uniform2f(U.R, cv.width, cv.height);
@@ -259,6 +259,6 @@ void main() {
   }
   requestAnimationFrame(frame);
 
-  api.warp = sec => { time += sec; phase += sec * .16; };   // службове: перемотати час
+  api.warp = sec => { time += sec; phase += sec * .32; };   // службове: перемотати час
   api.debug = () => ({ cur: cur.map(v => +v.toFixed(3)), kick: +kick.toFixed(2), level, inv: +inv.toFixed(2) });
 })();
