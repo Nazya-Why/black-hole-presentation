@@ -86,24 +86,30 @@
 
   /* ───────── скрімер: один раз за завантаження, на кроці крокера з data-scare (лише вперед).
      Вимкнути: ?noscare в адресі. Закрити раніше: Esc. ───────── */
-  const scareEl = $('#scare'), scareVid = $('#scareVid'), scareBg = $('#scareBg');
+  const scareEl = $('#scare'), scareVid = $('#scareVid');
   let scareOn = false, scared = /noscare/.test(location.search) || !scareEl;
   function scare() {
     if (scared) return;
     scared = scareOn = true;
     scareVid.currentTime = 0; scareVid.volume = 1; scareVid.muted = false;
     scareEl.classList.remove('out'); scareEl.hidden = false;
+    document.body.classList.add('scaring'); Bg.pause?.(true);
     if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
     scareVid.play().catch(() => { scareVid.muted = true; scareVid.play().catch(() => {}); });
-    if (scareBg) { scareBg.currentTime = 0; scareBg.play().catch(() => {}); }
   }
   function endScare() {
     if (!scareOn) return;
-    scareOn = false; scareVid.pause(); scareBg?.pause();
+    scareOn = false; scareVid.pause();
     scareEl.classList.add('out');
+    document.body.classList.remove('scaring'); Bg.pause?.(false);
     setTimeout(() => { scareEl.hidden = true; scareEl.classList.remove('out'); }, 520);
   }
-  if (scareVid) scareVid.addEventListener('ended', endScare);
+  if (scareVid) {
+    scareVid.addEventListener('ended', endScare);
+    const url = scareVid.dataset.src;
+    fetch(url).then(r => r.blob()).then(b => { scareVid.src = URL.createObjectURL(b); scareVid.load(); })
+      .catch(() => { scareVid.src = url; });
+  }
   // перший дотик/клавіша «розблоковує» звук у браузері заздалегідь
   const unlock = () => { if (!scareVid || scared) return; scareVid.muted = true; scareVid.play().then(() => { if (scareOn) return; scareVid.pause(); scareVid.currentTime = 0; scareVid.muted = false; }).catch(() => {}); };
   addEventListener('pointerdown', unlock, { once: true });

@@ -188,6 +188,8 @@ void main() {
     target[3] += Math.PI * Math.round((cur[3] - target[3]) / Math.PI);
   };
   api.kick = (s = 1) => { kickTo = Math.max(kickTo, s); };
+  let paused = false;
+  api.pause = v => { paused = !!v; };
   addEventListener('pointerdown', () => api.kick(.3));
 
   /* ───────── курсор ───────── */
@@ -217,7 +219,7 @@ void main() {
 
   function frame(ms) {
     requestAnimationFrame(frame);
-    if (ms - lastDraw < 15.5 || document.hidden) return;
+    if (ms - lastDraw < 15.5 || document.hidden || paused) { if (paused) last = ms; return; }
     lastDraw = ms;
     const dt = Math.min(.1, (ms - last) / 1000); last = ms;
     const rate = reduced ? .2 : 1;
