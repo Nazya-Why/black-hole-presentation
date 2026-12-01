@@ -106,6 +106,7 @@
     cur = i; seen.add(i);
     const theme = inn.dataset.theme || 'dark';
     document.body.dataset.theme = theme;
+    document.body.dataset.scrim = inn.dataset.scrim || '';
     $('meta[name=theme-color]').content = theme === 'light' ? '#f3f1ec' : '#050506';
     Bg.theme(theme); Bg.scene(); Bg.kick();
     chrome(i); runCounters(inn); LiquidGlass.observe(inn);

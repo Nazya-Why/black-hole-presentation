@@ -27,7 +27,7 @@
   const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   const FRAG = `
 precision highp float;
-uniform vec2 R; uniform float T; uniform float PX;
+uniform vec2 R; uniform float T; uniform float PX; uniform float SH;
 uniform vec4 S0;   // центр.xy, радіус, нахил
 uniform vec4 S1;   // диск, туманність, яскравість, фаза обертання
 uniform float INV; // 0 — темна тема, 1 — інверсія (світла)
@@ -55,9 +55,8 @@ float stars(vec2 p, float sc, float th) {
 }
 
 void main() {
-  vec2 uv = gl_FragCoord.xy / R;
-  float asp = R.x / R.y;
-  vec2 p = (uv * 2. - 1.) * vec2(asp, 1.);
+  // координати сцени 16:9: діра стоїть на тому ж місці відносно тексту на будь-якому екрані
+  vec2 p = (gl_FragCoord.xy - R * .5) / (SH * .5);
 
   vec2 c = S0.xy; float Rs = S0.z; float tilt = S0.w;
   float disk = S1.x, nebA = S1.y, dim = S1.z, ph = S1.w;
@@ -163,7 +162,7 @@ void main() {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  ['R', 'T', 'PX', 'S0', 'S1', 'INV', 'cPaper', 'cInk'].forEach(k => U[k] = gl.getUniformLocation(prog, k));
+  ['R', 'T', 'PX', 'SH', 'S0', 'S1', 'INV', 'cPaper', 'cInk'].forEach(k => U[k] = gl.getUniformLocation(prog, k));
 
   /* ───────── тема ───────── */
   const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16) / 255);
@@ -248,7 +247,9 @@ void main() {
 
     gl.uniform2f(U.R, cv.width, cv.height);
     gl.uniform1f(U.T, time + 10);
-    gl.uniform1f(U.PX, 2 / cv.height);
+    const sh = Math.min(cv.width / (16 / 9), cv.height);
+    gl.uniform1f(U.SH, sh);
+    gl.uniform1f(U.PX, 2 / sh);
     gl.uniform4f(U.S0, cur[0] + mouse.x * .04, cur[1] + mouse.y * .03, cur[2] * breathe * (1 + .05 * kp), cur[3] + Math.sin(time * .11) * .02);
     gl.uniform4f(U.S1, 1 + .25 * kp, 1, Math.max(.05, cur[4]), phase);
     gl.uniform1f(U.INV, inv);

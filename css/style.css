@@ -117,15 +117,16 @@ code {
 .slide.is-active { visibility: visible; pointer-events: auto; }
 .slide.is-leaving { visibility: visible; }
 
-/* затемнення під текстом (фон живий, тому текст має бути на спокійному полі) */
-.slide[data-scrim]::before {
-  content: ''; position: absolute; inset: -2px; pointer-events: none; z-index: -1;
-  opacity: 0; transition: opacity 1s var(--ease);
-}
-.slide[data-scrim="left"]::before { background: linear-gradient(90deg, rgba(5,5,6,.86) 0%, rgba(5,5,6,.62) 38%, rgba(5,5,6,0) 70%); }
-.slide[data-scrim="full"]::before { background: radial-gradient(120% 90% at 50% 50%, rgba(5,5,6,.35), rgba(5,5,6,.82)); }
-.slide[data-scrim="bottom"]::before { background: linear-gradient(0deg, rgba(5,5,6,.9) 0%, rgba(5,5,6,.55) 40%, rgba(5,5,6,0) 70%); }
-.slide.is-active[data-scrim]::before { opacity: 1; }
+/* затемнення під текстом — на все вікно (а не лише на сцену 16:9), щоб не було різкого краю
+   на екранах ширших чи вищих за 16:9. Шар вибирається атрибутом data-scrim активного слайда. */
+.scrims { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+.scrims i { position: absolute; inset: 0; opacity: 0; transition: opacity 1s var(--ease); }
+.scrims [data-k="left"]   { background: linear-gradient(90deg, rgba(5,5,6,.86) 0%, rgba(5,5,6,.62) 38%, rgba(5,5,6,0) 70%); }
+.scrims [data-k="full"]   { background: radial-gradient(120% 90% at 50% 50%, rgba(5,5,6,.35), rgba(5,5,6,.82)); }
+.scrims [data-k="bottom"] { background: linear-gradient(0deg, rgba(5,5,6,.9) 0%, rgba(5,5,6,.55) 40%, rgba(5,5,6,0) 70%); }
+body[data-scrim="left"] .scrims [data-k="left"],
+body[data-scrim="full"] .scrims [data-k="full"],
+body[data-scrim="bottom"] .scrims [data-k="bottom"] { opacity: 1; }
 
 /* ─── поява ─── */
 .r {
