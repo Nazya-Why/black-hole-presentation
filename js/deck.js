@@ -1,203 +1,311 @@
-/* Перемикання слайдів: колесо/тачпад (один жест = один слайд), клавіші, свайп,
-   точки збоку, кнопки внизу, #номер у адресі. F — повний екран. */
+/* Навігація (з презентації ЛР № 7, без змін логіки), крокер зі скріншотами, лайтбокс, поява елементів, рамка, зміст, прелоадер. */
 (() => {
-  const root = document.documentElement;
-  const deck = document.getElementById('deck');
-  const slides = [...deck.querySelectorAll('.slide')];
-  const N = slides.length;
+  const $ = (s, e = document) => e.querySelector(s);
+  const $$ = (s, e = document) => [...e.querySelectorAll(s)];
   const pad = n => String(n).padStart(2, '0');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const W = 1920, H = 1080;
 
-  const ui = {
-    list: document.getElementById('dots-list'),
-    lens: document.getElementById('dots-lens'),
-    tip: document.getElementById('dots-tip'),
-    cur: document.getElementById('counter-cur'),
-    total: document.getElementById('counter-total'),
-    title: document.getElementById('slide-title'),
-    prev: document.getElementById('btn-prev'),
-    next: document.getElementById('btn-next'),
-  };
+  const slides = $$('.slide');
+  const N = slides.length;
 
-  ui.total.textContent = pad(N);
-
-  // каскадна поява елементів слайда
-  slides.forEach(s => s.querySelectorAll('.r, .rg').forEach((el, i) => el.style.setProperty('--i', i)));
-
-  /* ---------- точки ---------- */
-  const dots = slides.map((s, i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'dot';
-    b.setAttribute('aria-label', `${pad(i + 1)} — ${s.dataset.title}`);
-    b.addEventListener('click', () => go(i));
-    b.addEventListener('pointerenter', () => showTip(i));
-    b.addEventListener('focus', () => showTip(i));
-    b.addEventListener('pointerleave', hideTip);
-    b.addEventListener('blur', hideTip);
-    ui.list.appendChild(b);
-    return b;
+  /* ───────── заголовки: слова → літери (зберігає <em>, <code>) ───────── */
+  $$('.split').forEach(el => {
+    const byWord = el.dataset.by === 'word';
+    let ci = 0, wi = 0;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(tn => {
+      const frag = document.createDocumentFragment();
+      tn.textContent.split(/(\s+)/).forEach(part => {
+        if (!part) return;
+        if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(' ')); return; }
+        const w = document.createElement('span'); w.className = 'w';
+        [...part].forEach(ch => {
+          const c = document.createElement('span'); c.className = 'c'; c.textContent = ch;
+          c.style.setProperty('--i', byWord ? wi : ci++); w.appendChild(c);
+        });
+        wi++;
+        frag.appendChild(w);
+      });
+      tn.replaceWith(frag);
+    });
   });
 
-  function dotCenter(i) {
-    const b = dots[i];
-    return ui.list.offsetTop + b.offsetTop + b.offsetHeight / 2;
+  /* ───────── крокер: зчитуємо кроки з .steps-data ───────── */
+  const allFigs = [];
+  slides.forEach(el => {
+    const data = $('.steps-data', el);
+    if (!data) return;
+    const steps = $$(':scope > div', data).map(d => ({
+      fig: d.dataset.fig, cap: d.dataset.cap, url: d.dataset.url, html: d.innerHTML
+    }));
+    el._steps = steps;
+    steps.forEach(s => allFigs.push(s.fig));
+    const segs = $('.segs', el);
+    if (segs) segs.innerHTML = steps.map((_, k) => `<button data-step="${k}" aria-label="Крок ${k + 1}"></button>`).join('');
+    // другий кадр для плавної зміни скріншотів
+    const box = $('.shot-img', el);
+    if (box && $$('img', box).length < 2) box.appendChild($('img', box).cloneNode());
+    $$('.sn, .figno', el).forEach(n => n.classList.add('roll'));
+  });
+
+  /* ───────── плавна зміна скріншота: dir 1 — вперед, -1 — назад, 0 — вхід на слайд ───────── */
+  function swapShot(el, src, cap, dir) {
+    const box = $('.shot-img', el);
+    const [a, b] = $$('img', box);
+    const shown = box._cur;
+    if (shown && shown.getAttribute('src') === src) return;
+    const nx = shown === a ? b : a;
+    const tok = box._tok = (box._tok || 0) + 1;
+    nx.className = dir > 0 ? 'from-f' : dir < 0 ? 'from-b' : 'from-up';
+    nx.alt = cap;
+    nx.src = src;
+    const run = () => {
+      if (box._tok !== tok) return;
+      void nx.offsetWidth;
+      nx.className = 'show';
+      if (shown) shown.className = dir < 0 ? 'to-b' : 'to-f';
+      box._cur = nx;
+    };
+    (nx.decode ? nx.decode() : Promise.resolve()).then(run, run);
   }
+  const tick = n => { n.classList.remove('tick'); void n.offsetWidth; n.classList.add('tick'); };
 
-  function placeLens(i, animate = true) {
-    const y = dotCenter(i) - ui.lens.offsetHeight / 2;
-    ui.lens.style.setProperty('--y', `${y}px`);
-    if (!animate) return;
-    ui.lens.classList.add('is-moving');
-    clearTimeout(ui.lens._t);
-    ui.lens._t = setTimeout(() => ui.lens.classList.remove('is-moving'), 220);
-  }
+  /* ───────── рамка ───────── */
+  $('#tot').textContent = pad(N);
+  $('#ticks').innerHTML = slides.map((s, i) => `<button data-go="${i}" aria-label="${s.dataset.title}" title="${s.dataset.title}"></button>`).join('');
+  const ticks = $$('#ticks button');
+  $('#menuList').innerHTML = slides.map((s, i) => `<li><button data-go="${i}" style="--i:${i}"><span class="n">${pad(i + 1)}</span><span class="t">${s.dataset.title}</span><span class="s">${s.classList.contains('s-divider') ? 'Розділ' : ''}</span></button></li>`).join('');
 
-  function showTip(i) {
-    ui.tip.textContent = `${pad(i + 1)}  ${slides[i].dataset.title}`;
-    ui.tip.style.setProperty('--ty', `${dotCenter(i) - ui.tip.offsetHeight / 2}px`);
-    ui.tip.classList.add('is-on');
-  }
-  function hideTip() { ui.tip.classList.remove('is-on'); }
+  /* ───────── масштаб сцени ───────── */
+  const stage = $('#stage');
+  let sc = 1;
+  function fit() { sc = Math.min(innerWidth / W, innerHeight / H); stage.style.setProperty('--sc', sc); }
+  fit(); addEventListener('resize', fit);
 
-  /* ---------- маленька анімація зміни тексту в рамці ---------- */
-  function swapText(el, text) {
-    if (el.textContent === text) return;
-    el.textContent = text;
-    el.animate(
-      [{ opacity: 0, transform: 'translateY(60%)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
-      { duration: 520, easing: 'cubic-bezier(.16,1,.3,1)' }
-    );
-  }
-
-  const camOf = s => {
-    const [dist, elev, roll, ox, oy, bright] = (s.dataset.cam || '22 6 0 0 0 1').trim().split(/\s+/).map(Number);
-    return { dist, elev, roll, ox, oy, bright };
-  };
-
-  /* ---------- навігація ---------- */
+  /* ───────── перехід між слайдами ───────── */
   let cur = -1;
+  const seen = new Set();
+  const stepOf = new Map();
 
-  function go(i) {
+  function go(i, step = 0) {
     i = Math.max(0, Math.min(N - 1, i));
-    if (i === cur) return;
-    const dir = i > cur ? 1 : -1;
-    deck.style.setProperty('--dir', dir);
-
-    const prev = slides[cur];
-    if (prev) {
-      prev.classList.remove('is-active');
-      prev.classList.add('is-leaving');
-      clearTimeout(prev._t);
-      prev._t = setTimeout(() => prev.classList.remove('is-leaving'), 800);
+    if (i === cur) { if (slides[i]._steps) setStep(i, step); return; }
+    const out = slides[cur], inn = slides[i];
+    if (out) {
+      out.classList.remove('is-active'); out.classList.add('is-leaving');
+      clearTimeout(out._t);
+      out._t = setTimeout(() => { out.classList.add('reset'); out.classList.remove('is-leaving'); void out.offsetWidth; out.classList.remove('reset'); }, 720);
     }
+    clearTimeout(inn._t);
+    inn.classList.add('reset'); inn.classList.remove('is-leaving', 'is-active');
+    void inn.offsetWidth; inn.classList.remove('reset');
+    void inn.offsetWidth; inn.classList.add('is-active');
 
-    const next = slides[i];
-    clearTimeout(next._t);
-    next.classList.remove('is-leaving');
-    void next.offsetWidth;
-    next.classList.add('is-active');
-
-    slides.forEach(s => {
-      const on = s === next;
-      s.inert = !on;
-      s.setAttribute('aria-hidden', String(!on));
-    });
-
-    cur = i;
-
-    dots.forEach((d, k) => {
-      d.classList.toggle('is-active', k === i);
-      if (k === i) d.setAttribute('aria-current', 'step');
-      else d.removeAttribute('aria-current');
-    });
-    placeLens(i);
-    swapText(ui.cur, pad(i + 1));
-    swapText(ui.title, next.dataset.title);
-    ui.prev.disabled = i === 0;
-    ui.next.disabled = i === N - 1;
-
-    window.Bg?.set(camOf(next));
-    // великі слова малює фон (js/background.js), на текстових слайдах вони тихіші
-    window.Bg?.setWords(next.dataset.top || '', next.dataset.bottom || '', next.dataset.type === 'strong');
-
-    history.replaceState(null, '', `#${i + 1}`);
+    cur = i; seen.add(i);
+    const theme = inn.dataset.theme || 'dark';
+    document.body.dataset.theme = theme;
+    $('meta[name=theme-color]').content = theme === 'light' ? '#f3f1ec' : '#050506';
+    Bg.theme(theme); Bg.scene(); Bg.kick();
+    chrome(i); runCounters(inn); LiquidGlass.observe(inn);
+    if (inn._steps) { stepOf.delete(i); setStep(i, step, true); } else syncHash();
   }
 
-  const next = () => go(cur + 1);
-  const prev = () => go(cur - 1);
-  ui.prev.addEventListener('click', prev);
-  ui.next.addEventListener('click', next);
+  function next() {
+    const el = slides[cur];
+    if (el && el._steps) { const k = stepOf.get(cur) ?? 0; if (k < el._steps.length - 1) return setStep(cur, k + 1); }
+    if (cur < N - 1) go(cur + 1);
+  }
+  function prev() {
+    const el = slides[cur];
+    if (el && el._steps) { const k = stepOf.get(cur) ?? 0; if (k > 0) return setStep(cur, k - 1); }
+    if (cur > 0) { const p = cur - 1; go(p, slides[p]._steps ? slides[p]._steps.length - 1 : 0); }
+  }
 
-  // Колесо: жест триває, поки події йдуть без пауз; один жест — один слайд.
-  let wheelAcc = 0, lastWheel = 0, consumed = false;
+  /* ───────── крок усередині слайда ───────── */
+  function setStep(i, k, entering = false) {
+    const el = slides[i], steps = el._steps;
+    k = Math.max(0, Math.min(steps.length - 1, k));
+    const prevK = stepOf.get(i);
+    if (prevK === k && !entering) return;
+    const dir = entering || prevK == null ? 0 : (k > prevK ? 1 : -1);
+    stepOf.set(i, k);
+    const st = steps[k];
+    $('.sn', el).textContent = pad(k + 1);
+    $('.fig-lbl', el).textContent = st.cap.split(' — ')[0];
+    $('.figno', el).textContent = st.cap.split(' — ')[0];
+    if (dir) { tick($('.sn', el)); tick($('.figno', el)); }
+    const su = $('.shot-url', el); if (su) su.textContent = st.url;
+    $$('.segs button', el).forEach((b, j) => { b.classList.toggle('on', j === k); b.classList.toggle('done', j < k); });
+
+    const txt = $('.step-text', el);
+    txt.style.transition = 'none'; txt.style.opacity = '0'; txt.style.transform = `translateY(${dir < 0 ? -14 : 14}px)`;
+    const show = () => { txt.innerHTML = st.html; void txt.offsetWidth; txt.style.transition = 'opacity .5s var(--ease), transform .6s var(--ease)'; txt.style.opacity = '1'; txt.style.transform = 'none'; };
+    setTimeout(show, entering ? 240 : 150);
+
+    el._shot = { src: st.fig, cap: st.cap };
+    swapShot(el, st.fig, st.cap, dir);
+    // підвантажити сусідні
+    [k + 1, k + 2].forEach(j => { if (steps[j]) { const im = new Image(); im.src = steps[j].fig; } });
+    if (cur === i) syncHash();
+  }
+
+  const nextSlide = () => { if (cur < N - 1) go(cur + 1); };
+  const prevSlide = () => { if (cur > 0) go(cur - 1); };
+
+  function syncHash() {
+    const k = stepOf.get(cur);
+    const h = `#${cur + 1}${(slides[cur]._steps && k) ? '.' + (k + 1) : ''}`;
+    if (location.hash !== h) history.replaceState(null, '', h);
+  }
+
+  function chrome(i) {
+    const c = $('#cnt');
+    c.textContent = pad(i + 1); c.classList.remove('tick'); void c.offsetWidth; c.classList.add('tick');
+    ticks.forEach((t, k) => { t.classList.toggle('on', k === i); t.classList.toggle('seen', seen.has(k) && k !== i); });
+    $$('#menuList button').forEach((b, k) => b.classList.toggle('on', k === i));
+    const now = $('#nowLabel');
+    now.classList.add('out');
+    setTimeout(() => { now.textContent = `${pad(i + 1)} — ${slides[i].dataset.title}`; now.classList.remove('out'); }, 260);
+  }
+
+  function runCounters(el) {
+    $$('[data-count]', el).forEach(b => {
+      const to = +b.dataset.count, t0 = performance.now() + 1000, dur = 1500;
+      b.textContent = '0';
+      const tick = now => {
+        const p = Math.max(0, Math.min(1, (now - t0) / dur));
+        b.textContent = Math.round(to * (1 - Math.pow(1 - p, 4))).toLocaleString('uk-UA');
+        if (p < 1 && el.classList.contains('is-active')) requestAnimationFrame(tick); else b.textContent = to.toLocaleString('uk-UA');
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  /* ───────── лайтбокс ───────── */
+  const lb = $('#lb'), lbImg = $('#lbImg'), lbCap = $('#lbCap');
+  function openLb(src, cap) {
+    lbImg.src = src; lbImg.alt = cap || ''; lbCap.textContent = cap || '';
+    lb.hidden = false; void lb.offsetWidth; lb.classList.add('open');
+  }
+  function closeLb() { lb.classList.remove('open'); setTimeout(() => { lb.hidden = true; }, 500); }
+  lb.addEventListener('click', closeLb);
+
+  /* ───────── керування ───────── */
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-go],[data-step],.window.shot,#nextBtn,#prevBtn,#menuBtn,#menuClose,#fsBtn');
+    if (!t) return;
+    if (t.closest('a[href]')) return;
+    e.preventDefault();
+    if (t.id === 'nextBtn') return next();
+    if (t.id === 'prevBtn') return prev();
+    if (t.id === 'menuBtn') return toggleMenu(true);
+    if (t.id === 'menuClose') return toggleMenu(false);
+    if (t.id === 'fsBtn') return toggleFs();
+    if (t.dataset.step != null) return setStep(cur, +t.dataset.step);
+    if (t.classList.contains('shot')) { const s = slides[cur]._shot; if (s) openLb(s.src, s.cap); return; }
+    if (t.dataset.go != null) { toggleMenu(false); go(+t.dataset.go); }
+  });
+
+  document.addEventListener('keydown', e => {
+    const k = e.key;
+    if (!lb.hidden) { if (['Escape', ' ', 'Enter'].includes(k)) { e.preventDefault(); closeLb(); } return; }
+    if (k === 'Enter' && slides[cur] && slides[cur]._steps && e.target.classList?.contains('shot')) { const s = slides[cur]._shot; if (s) return openLb(s.src, s.cap); }
+    if (menuOpen && (k === 'Escape' || /^[mMьЬ]$/.test(k))) return toggleMenu(false);
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(k)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); prev(); }
+    else if (k === 'Home') { e.preventDefault(); go(0); }
+    else if (k === 'End') { e.preventDefault(); go(N - 1); }
+    else if (/^[fFаА]$/.test(k)) toggleFs();
+    else if (/^[mMьЬ]$/.test(k) || k === 'Escape') toggleMenu(!menuOpen);
+  });
+
+  // колесо: один жест = один крок/слайд
+  let acc = 0, lockUntil = 0;
   addEventListener('wheel', e => {
     e.preventDefault();
+    if (menuOpen || !lb.hidden) return;
     const now = performance.now();
-    if (now - lastWheel > 180) { consumed = false; wheelAcc = 0; }
-    lastWheel = now;
-    if (consumed) return;
-    wheelAcc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-    if (Math.abs(wheelAcc) > 40) {
-      consumed = true;
-      wheelAcc > 0 ? next() : prev();
-    }
+    if (now < lockUntil) { lockUntil = Math.max(lockUntil, now + 140); return; }
+    acc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (Math.abs(acc) > 50) { acc > 0 ? next() : prev(); acc = 0; lockUntil = now + 560; }
   }, { passive: false });
 
-  addEventListener('keydown', e => {
-    if (e.target.closest?.('input, textarea, [contenteditable]')) return;
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    switch (e.key) {
-      case 'ArrowDown': case 'ArrowRight': case 'PageDown':
-        e.preventDefault(); next(); break;
-      case 'ArrowUp': case 'ArrowLeft': case 'PageUp':
-        e.preventDefault(); prev(); break;
-      case ' ':
-        e.preventDefault(); e.shiftKey ? prev() : next(); break;
-      case 'Home': e.preventDefault(); go(0); break;
-      case 'End': e.preventDefault(); go(N - 1); break;
-      case 'f': case 'F': case 'а': case 'А':
-        if (document.fullscreenElement) document.exitFullscreen();
-        else root.requestFullscreen?.().catch(() => {});
-        break;
-    }
-  });
-
-  let touch = null;
-  addEventListener('touchstart', e => {
-    const t = e.touches[0];
-    touch = { x: t.clientX, y: t.clientY };
-  }, { passive: true });
+  let tx = 0, ty = 0;
+  addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
   addEventListener('touchend', e => {
-    if (!touch) return;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - touch.x, dy = t.clientY - touch.y;
-    touch = null;
-    const d = Math.abs(dy) > Math.abs(dx) ? dy : dx;
-    if (Math.abs(d) > 50) d < 0 ? next() : prev();
+    const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 50) return;
+    if (!lb.hidden) { closeLb(); return; }
+    if (menuOpen) return;
+    (Math.abs(dx) > Math.abs(dy) ? dx < 0 : dy < 0) ? next() : prev();
   }, { passive: true });
 
-  addEventListener('hashchange', () => {
-    const n = parseInt(location.hash.slice(1), 10);
-    if (n) go(n - 1);
-  });
+  function toggleFs() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.();
+  }
 
-  let resizeT;
-  addEventListener('resize', () => {
-    clearTimeout(resizeT);
-    resizeT = setTimeout(() => {
-      placeLens(cur, false);
-    }, 80);
-  });
+  let menuOpen = false;
+  const menu = $('#menu');
+  function toggleMenu(open) {
+    if (open === menuOpen) return;
+    menuOpen = open;
+    if (open) { menu.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.add('open'))); }
+    else { menu.classList.remove('open'); setTimeout(() => { if (!menuOpen) menu.hidden = true; }, 650); }
+  }
 
-  /* ---------- старт ---------- */
-  const start = Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1);
-  const boot = () => {
-    root.classList.add('is-ready');
-    go(start);
-    window.Bg?.prewarm(slides.map(s => [s.dataset.top || '', s.dataset.bottom || '']));
-    placeLens(cur, false);
+  /* ───────── курсор: паралакс і нахил ───────── */
+  const fine = matchMedia('(pointer: fine)').matches && !reduced;
+  let nx = 0, ny = 0, snx = 0, sny = 0;
+  addEventListener('pointermove', e => { nx = e.clientX / innerWidth - .5; ny = e.clientY / innerHeight - .5; }, { passive: true });
+  function pointerLoop() {
+    snx += (nx - snx) * .06; sny += (ny - sny) * .06;
+    const el = slides[cur];
+    if (el && fine) {
+      $$('.px', el).forEach(p => {
+        const d = +p.dataset.depth || 0;
+        p.style.transform = d ? `translate3d(${snx * d * 2}px, ${sny * d * 2}px, 0)` : '';
+      });
+      const t = $('.tilt', el);
+      if (t) t.style.transform = `rotateY(${snx * 7}deg) rotateX(${-sny * 6}deg)`;
+    }
+    requestAnimationFrame(pointerLoop);
+  }
+  requestAnimationFrame(pointerLoop);
+
+  /* ───────── старт: прелоадер → перший слайд ───────── */
+  const parseHash = () => {
+    const m = location.hash.match(/^#(\d+)(?:\.(\d+))?/);
+    return m ? [Math.max(0, Math.min(N - 1, +m[1] - 1)), m[2] ? +m[2] - 1 : 0] : [0, 0];
   };
-  // чекаємо шрифт (щоб великі слова поміряти правильно), але не довше 1.5 с
-  const fontsReady = document.fonts?.ready || Promise.resolve();
-  Promise.race([fontsReady, new Promise(r => setTimeout(r, 1500))]).then(() => setTimeout(boot, 30));
+  addEventListener('hashchange', () => { const [i, k] = parseHash(); if (i !== cur || (slides[i]._steps && k !== stepOf.get(i))) go(i, k); });
+
+  const pre = $('#pre'), preN = $('#preN'), preBar = $('#preBar');
+  const [i0, k0] = parseHash();
+  const firstFigs = slides.map(s => s._steps && s._steps[0].fig).filter(Boolean).slice(0, 4);
+  const warm = firstFigs.map(src => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = src; }));
+  const tasks = [document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 700)), ...warm];
+  let done = 0, shown = 0, target = 0;
+  tasks.forEach(p => p.then(() => { done++; target = done / tasks.length; }));
+  const t0 = performance.now();
+  (function preLoop(now) {
+    shown += (Math.min(target, (now - t0) / 1300) - shown) * .12;
+    preN.textContent = Math.round(shown * 100);
+    preBar.style.transform = `scaleX(${shown})`;
+    if (shown > .995 || now - t0 > 6000) {
+      preN.textContent = '100'; preBar.style.transform = 'scaleX(1)';
+      setTimeout(() => {
+        pre.classList.add('done');
+        setTimeout(() => go(i0, k0), reduced ? 0 : 300);
+        setTimeout(() => pre.remove(), 1300);
+      }, 180);
+      return;
+    }
+    setTimeout(() => preLoop(performance.now()), 16);
+  })(t0);
+
+  // підвантажити решту скріншотів після старту
+  setTimeout(() => allFigs.forEach(src => { const im = new Image(); im.src = src; }), 2000);
 })();

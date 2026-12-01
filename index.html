@@ -1,237 +1,448 @@
 <!doctype html>
 <html lang="uk">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#050404">
-  <title>Горизонт подій</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050506">
+<title>Автоматизоване сканування OWASP Juice Shop засобами ZAP</title>
+<meta name="description" content="Лабораторна робота з курсу «Безпека вебзастосунків»: базове та автентифіковане сканування OWASP Juice Shop засобами OWASP ZAP.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23050506'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/cormorant-italic-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1">
+<link rel="stylesheet" href="css/style.css?v=1">
+<link rel="stylesheet" href="css/report.css?v=1">
 </head>
-<body>
-  <canvas id="bg" aria-hidden="true"></canvas>
+<body data-theme="dark">
 
-  <header class="frame frame--top">
-    <span>Презентація</span>
-    <span class="frame__mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M17 2v4h-4"/></svg>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M7 2v4h4"/></svg>
-    </span>
-    <span>2026</span>
-  </header>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="glass-defs"></defs></svg>
 
-  <!--
-    Кожен слайд:
-      data-title   назва (у підказці біля точок і внизу справа)
-      data-top     велике слово на фоні зверху (порожньо = без слова)
-      data-bottom  велике слово на фоні знизу
-      data-cam     ракурс чорної діри: "відстань висота нахил x y яскравість"
-                     відстань  — 8 (впритул) … 40 (далеко)
-                     висота    — кут над диском у градусах (0 — з ребра, мінус — знизу)
-                     нахил     — поворот кадру в градусах
-                     x y       — де центр діри на екрані: -1…1 (0 0 — центр)
-                     яскравість — 1 = норма
-                   камера перелітає між ракурсами сама
-    .r  — текстові елементи, що з'являються каскадом
-    .rg — скляні елементи, що з'являються каскадом
-  -->
-  <main class="deck" id="deck">
+<div class="viewport">
+<div class="stage" id="stage">
 
-    <!-- 01 -->
-    <section class="slide" data-title="Обкладинка" data-type="strong" data-top="Презентація" data-cam="13 5 -30 0.3 -0.45 1.15">
-      <div class="hero">
-        <div class="glass pill rg"><span>Підзаголовок презентації</span><span class="muted">Автор · 2026</span></div>
-      </div>
-    </section>
+<main class="deck" id="deck" aria-live="polite">
 
-    <!-- 02 -->
-    <section class="slide" data-title="Вступ" data-type="strong" data-top="Вступ" data-cam="10 2 0 0 -1.15 1.05">
-      <div class="wrap stack center">
-        <p class="kicker r">Розділ 01</p>
-        <h1 class="display r">Заголовок<br>розділу</h1>
-        <p class="lead r">Короткий підзаголовок. Тут буде одне-два речення, що пояснюють, про що піде мова далі.</p>
-      </div>
-    </section>
-
-    <!-- 03 -->
-    <section class="slide" data-title="Проблема" data-bottom="проблема" data-cam="24 10 12 -0.6 -0.9 0.8">
-      <div class="wrap split">
-        <div class="stack">
-          <p class="kicker r">02 — Проблема</p>
-          <h2 class="h1 r">Що зараз не так</h2>
-          <p class="lead r">Місце для тексту. Опишіть ситуацію коротко й по суті — так, щоб читалося з останнього ряду.</p>
-        </div>
-        <div class="glass media rg"><span class="media__label">Місце для зображення</span></div>
-      </div>
-    </section>
-
-    <!-- 04 -->
-    <section class="slide" data-title="Рішення" data-top="Рішення" data-cam="30 14 0 0 -1.1 0.75">
-      <div class="wrap stack">
-        <p class="kicker r">03 — Рішення</p>
-        <h2 class="h1 r">Три ключові ідеї</h2>
-        <div class="cards" style="--cols:3">
-          <article class="glass card rg"><div class="card__top"><span class="glyph"></span><span class="card__num">01</span></div><div><h3 class="r">Перша ідея</h3><p class="r">Короткий опис у два рядки, щоб картка не була порожньою.</p></div></article>
-          <article class="glass card rg"><div class="card__top"><span class="glyph"></span><span class="card__num">02</span></div><div><h3 class="r">Друга ідея</h3><p class="r">Короткий опис у два рядки, щоб картка не була порожньою.</p></div></article>
-          <article class="glass card rg"><div class="card__top"><span class="glyph"></span><span class="card__num">03</span></div><div><h3 class="r">Третя ідея</h3><p class="r">Короткий опис у два рядки, щоб картка не була порожньою.</p></div></article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 05 -->
-    <section class="slide" data-title="Як це працює" data-bottom="процес" data-cam="20 -8 -15 0.9 0.7 0.8">
-      <div class="wrap stack">
-        <p class="kicker r">04 — Процес</p>
-        <h2 class="h1 r">Як це працює</h2>
-        <div class="cards" style="--cols:3">
-          <article class="glass card rg"><div class="card__top"><span class="card__num">Крок 1</span></div><div><h3 class="r">Назва кроку</h3><p class="r">Що відбувається на цьому етапі.</p></div></article>
-          <article class="glass card rg"><div class="card__top"><span class="card__num">Крок 2</span></div><div><h3 class="r">Назва кроку</h3><p class="r">Що відбувається на цьому етапі.</p></div></article>
-          <article class="glass card rg"><div class="card__top"><span class="card__num">Крок 3</span></div><div><h3 class="r">Назва кроку</h3><p class="r">Що відбувається на цьому етапі.</p></div></article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 06 -->
-    <section class="slide" data-title="Цифри" data-cam="16 4 0 0 0.05 1">
-      <div class="wrap stack center">
-        <p class="kicker r">05 — Цифри</p>
-        <div class="glass stat rg">
-          <div class="stat__num">87%</div>
-        </div>
-        <p class="lead r">Підпис до головної цифри — звідки вона і чому важлива.</p>
-      </div>
-    </section>
-
-    <!-- 07 -->
-    <section class="slide" data-title="Продукт" data-top="Продукт" data-cam="18 7 20 -0.55 0 0.9">
-      <div class="wrap split split--rev">
-        <div class="stack">
-          <p class="kicker r">06 — Продукт</p>
-          <h2 class="h1 r">Як він виглядає</h2>
-          <p class="lead r">Опис продукту або головного екрана. Зображення праворуч можна замінити на скриншот чи відео.</p>
-        </div>
-        <div class="glass glass--ember media rg"><div class="orb"></div></div>
-      </div>
-    </section>
-
-    <!-- 08 -->
-    <section class="slide" data-title="Можливості" data-bottom="можливості" data-cam="28 12 0 0 1.05 0.7">
-      <div class="wrap stack">
-        <p class="kicker r">07 — Можливості</p>
-        <h2 class="h1 r">Що він уміє</h2>
-        <div class="cards" style="--cols:4">
-          <article class="glass card rg"><span class="glyph"></span><div><h3 class="r">Функція</h3><p class="r">Один рядок опису.</p></div></article>
-          <article class="glass card rg"><span class="glyph"></span><div><h3 class="r">Функція</h3><p class="r">Один рядок опису.</p></div></article>
-          <article class="glass card rg"><span class="glyph"></span><div><h3 class="r">Функція</h3><p class="r">Один рядок опису.</p></div></article>
-          <article class="glass card rg"><span class="glyph"></span><div><h3 class="r">Функція</h3><p class="r">Один рядок опису.</p></div></article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 09 -->
-    <section class="slide" data-title="Дизайн" data-type="strong" data-top="Дизайн" data-bottom="деталі" data-cam="12 9 0 0 0.8 1.05">
-      <div class="wrap stack center">
-        <p class="kicker r">Розділ 02</p>
-        <h1 class="display r">Розділ<br>про дизайн</h1>
-      </div>
-    </section>
-
-    <!-- 10 -->
-    <section class="slide" data-title="Технології" data-bottom="технології" data-cam="26 25 10 0.7 -0.6 0.8">
-      <div class="wrap split">
-        <div class="stack">
-          <p class="kicker r">08 — Технології</p>
-          <h2 class="h1 r">Що під капотом</h2>
-          <p class="lead r">Стек, інтеграції, інфраструктура — коротко й зрозуміло.</p>
-        </div>
-        <div class="glass media rg"><span class="media__label">Схема або логотипи</span></div>
-      </div>
-    </section>
-
-    <!-- 11 -->
-    <section class="slide" data-title="Порівняння" data-top="Було / стало" data-cam="34 6 0 0 0 0.8">
-      <div class="wrap stack">
-        <p class="kicker r">09 — Порівняння</p>
-        <h2 class="h1 r">Було і стало</h2>
-        <div class="cards" style="--cols:2">
-          <article class="glass card rg"><div class="card__top"><span class="card__num">Було</span></div><div><h3 class="r">Старий підхід</h3><p class="r">Що було не так і скільки це коштувало.</p></div></article>
-          <article class="glass glass--ember card rg"><div class="card__top"><span class="card__num">Стало</span></div><div><h3 class="r">Новий підхід</h3><p class="r">Що змінилося і який результат.</p></div></article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 12 -->
-    <section class="slide" data-title="Команда" data-bottom="команда" data-cam="22 -6 0 -0.9 -0.8 0.75">
-      <div class="wrap stack">
-        <p class="kicker r">10 — Команда</p>
-        <h2 class="h1 r">Хто це робить</h2>
-        <div class="cards" style="--cols:4">
-          <article class="glass card rg"><span class="avatar"></span><div><h3 class="r">Ім'я</h3><p class="r">Роль</p></div></article>
-          <article class="glass card rg"><span class="avatar"></span><div><h3 class="r">Ім'я</h3><p class="r">Роль</p></div></article>
-          <article class="glass card rg"><span class="avatar"></span><div><h3 class="r">Ім'я</h3><p class="r">Роль</p></div></article>
-          <article class="glass card rg"><span class="avatar"></span><div><h3 class="r">Ім'я</h3><p class="r">Роль</p></div></article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 13 -->
-    <section class="slide" data-title="Дорожня карта" data-top="Далі" data-cam="40 3 -4 0 -0.2 0.8">
-      <div class="wrap stack">
-        <p class="kicker r">11 — Дорожня карта</p>
-        <h2 class="h1 r">Що далі</h2>
-        <div class="cards" style="--cols:4">
-          <article class="glass card rg"><div class="card__top"><span class="card__num">Q1</span></div><div><h3 class="r">Етап</h3><p class="r">Що буде зроблено.</p></div></article>
-          <article class="glass card rg"><div class="card__top"><span class="card__num">Q2</span></div><div><h3 class="r">Етап</h3><p class="r">Що буде зроблено.</p></div></article>
-          <article class="glass card rg"><div class="card__top"><span class="card__num">Q3</span></div><div><h3 class="r">Етап</h3><p class="r">Що буде зроблено.</p></div></article>
-          <article class="glass card rg"><div class="card__top"><span class="card__num">Q4</span></div><div><h3 class="r">Етап</h3><p class="r">Що буде зроблено.</p></div></article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 14 -->
-    <section class="slide" data-title="Цитата" data-cam="14 8 25 0.75 0.4 0.9">
-      <div class="wrap stack">
-        <span class="quote-mark r" aria-hidden="true">“</span>
-        <blockquote class="quote r">Місце для цитати, яка підсумовує головну думку презентації.</blockquote>
-        <p class="kicker r">Ім'я автора, посада</p>
-      </div>
-    </section>
-
-    <!-- 15 -->
-    <section class="slide" data-title="Дякую" data-type="strong" data-top="Дякую" data-bottom="за увагу" data-cam="12 4 30 -0.25 -0.45 1.15">
-      <div class="wrap stack center">
-        <div class="glass pill rg"><span>email@example.com</span><span class="muted">@username</span></div>
-      </div>
-    </section>
-
-  </main>
-
-  <nav class="dots" aria-label="Слайди">
-    <div class="glass dots__bg" data-refract="10" data-edge="10" data-blur="4"></div>
-    <div class="dots__list" id="dots-list"></div>
-    <div class="glass dots__lens" id="dots-lens" data-refract="14" data-edge="11" data-blur="0.4"></div>
-    <div class="glass dots__tip" id="dots-tip" data-refract="12" data-edge="12" aria-hidden="true"></div>
-  </nav>
-
-  <footer class="frame frame--bottom">
-    <span class="counter"><span class="swap" id="counter-cur">01</span> <span class="counter__total">/ <span id="counter-total">15</span></span></span>
-    <div class="glass glass--pill controls">
-      <button type="button" id="btn-prev" aria-label="Попередній слайд">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>
-      </button>
-      <button type="button" id="btn-next" aria-label="Наступний слайд">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
+  <!-- 01 · Обкладинка -->
+  <section class="slide s-hero" data-title="Обкладинка" data-theme="dark" data-scrim="bottom" data-bh="1.05 0.3 0.34 0.22 1">
+    <div class="eyebrows">
+      <span class="eyebrow r" style="--d:.05s"><i class="dot"></i>Безпека вебзастосунків · 2026</span>
+      <span class="eyebrow bare r" style="--d:.14s">Лабораторна робота</span>
     </div>
-    <span class="swap" id="slide-title">Обкладинка</span>
-  </footer>
+    <h1 class="display">
+      <span class="line split" style="--d:.25s">Автоматизоване</span>
+      <span class="line split" style="--d:.5s">сканування</span>
+      <span class="line split" style="--d:.72s"><em>Juice Shop</em> у ZAP</span>
+    </h1>
+    <p class="lead r" style="--d:1.1s">OWASP ZAP проти навмисно вразливого OWASP Juice Shop: базовий прохід, автентифікований контекст і ручне підтвердження знахідок.</p>
+    <div class="hero-grid">
+      <div class="meta-col r" style="--d:1.25s"><span class="k">Виконали</span><b>Студенти групи КБ-307</b><span>Кафедра захисту інформації</span></div>
+      <div class="meta-col r" style="--d:1.33s"><span class="k">Перевірив</span><b>Побережник В. О.</b><span>д. філ., ст. викл. каф. ЗІ</span></div>
+      <div class="meta-col r" style="--d:1.41s"><span class="k">Заклад</span><b>НУ «Львівська політехніка»</b><span>ІКТА</span></div>
+      <div class="meta-col r" style="--d:1.49s"><span class="k">Львів</span><b>2026</b></div>
+    </div>
+  </section>
 
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="glass-defs"></defs></svg>
+  <!-- 02 · Мета -->
+  <section class="slide s-goal" data-title="Мета та завдання" data-theme="dark" data-scrim="left" data-bh="1.3 -0.66 0.22 -0.3 0.7">
+    <div class="goal-left">
+      <span class="kicker r" style="--d:0s">Мета роботи</span>
+      <h2 class="h1"><span class="line split" style="--d:.08s">Сканувати</span><span class="line split" style="--d:.3s"><em>як користувач</em></span></h2>
+      <p class="lead r" style="--d:.8s">Ознайомитися з можливостями OWASP ZAP для автоматичного тестування вебзастосунків і порівняти базове та автентифіковане сканування OWASP Juice Shop.</p>
+      <div class="chips">
+        <span class="chip r" style="--d:1.0s">Docker</span><span class="chip r" style="--d:1.06s">OWASP Juice Shop</span><span class="chip r" style="--d:1.12s">OWASP ZAP 2.17.0</span><span class="chip r" style="--d:1.18s">JWT</span>
+      </div>
+    </div>
+    <div class="goal-cards">
+      <div class="glass card task-card rg" style="--d:.5s">
+        <div class="card-top"><span class="num mono">01</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></div>
+        <div><h3>Середовище</h3><p>Docker, Juice Shop і ZAP працюють локально</p></div>
+      </div>
+      <div class="glass card task-card rg" style="--d:.58s">
+        <div class="card-top"><span class="num mono">02</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></div>
+        <div><h3>Контекст</h3><p>Вхід, сесія, forced user і виключення</p></div>
+      </div>
+      <div class="glass card task-card rg" style="--d:.66s">
+        <div class="card-top"><span class="num mono">03</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+        <div><h3>Порівняння</h3><p>Базовий і контекстний прохід поруч</p></div>
+      </div>
+      <div class="glass card task-card rg" style="--d:.74s">
+        <div class="card-top"><span class="num mono">04</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2.5 20 6v6c0 5-3.5 8.3-8 9.5C7.5 20.3 4 17 4 12V6z"/><path d="m8.5 12 2.4 2.4L15.8 9.5"/></svg></div>
+        <div><h3>Перевірка</h3><p>Ручне підтвердження знахідок і звіт</p></div>
+      </div>
+    </div>
+  </section>
 
-  <script src="js/background.js?v=1"></script>
-  <script src="js/glass.js?v=1"></script>
-  <script src="js/deck.js?v=1"></script>
+  <!-- 03 · Розділ I -->
+  <section class="slide s-divider" data-title="Розділ I · Середовище" data-theme="dark" data-scrim="left" data-bh="0.95 0.02 0.44 0.32 0.95">
+    <div class="roman"><span class="r" style="--d:.1s">I</span></div>
+    <span class="kicker r" style="--d:0s">Розділ 01 · Середовище</span>
+    <h2 class="h1 big"><span class="line split" style="--d:.1s">Підготовка</span><em class="line split" style="--d:.34s">середовища</em></h2>
+    <p class="goal r" style="--d:.8s">Juice Shop у Docker-контейнері на порту 3000 і сканер OWASP ZAP 2.17.0 — ціль і сканер працюють локально, на одній машині.</p>
+    <div class="divider-foot r" style="--d:1s"><span class="keyline"><span class="kk mono">Ціль</span><code>http://localhost:3000</code></span></div>
+  </section>
+
+  <!-- 04 · Середовище: кроки -->
+  <section class="slide s-steps" data-title="Середовище" data-theme="dark" data-bh="1.5 0.8 0.17 0.2 0.7">
+    <div class="head"><div>
+      <span class="kicker r" style="--d:0s">Середовище · три кроки</span>
+      <h2 class="h1"><span class="line split" style="--d:.08s">Усе <em>локально</em></span></h2>
+    </div><p class="lead small r" style="--d:.5s">Контейнер Juice Shop доступний на локальному порту 3000, ZAP сканує його з тієї ж машини.</p></div>
+    <div class="timeline">
+      <i class="tl-line"></i>
+      <div class="tl-steps">
+        <div class="tl-step r" style="--d:.7s"><i class="node"></i><span class="num mono">Крок 01</span><h3>Docker Desktop</h3><p>Встановлено з офіційної сторінки Docker. Після запуску чекаємо, доки стане доступним Docker Engine.</p></div>
+        <div class="tl-step r" style="--d:.9s"><i class="node"></i><span class="num mono">Крок 02</span><h3>OWASP Juice Shop</h3><pre><span class="p">$</span> docker pull bkimminich/juice-shop
+<span class="p">$</span> docker run --rm -p 3000:3000 \
+    bkimminich/juice-shop</pre></div>
+        <div class="tl-step now r" style="--d:1.1s"><i class="node"></i><span class="num mono">Крок 03</span><h3>OWASP ZAP 2.17.0</h3><p>Встановлено з офіційної сторінки. Доступність цілі перевірили в браузері.</p><pre><span class="p">→</span> http://localhost:3000</pre></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · Стартові екрани -->
+  <section class="slide s-evidence" data-title="Стартові екрани" data-theme="dark" data-scrim="left" data-bh="0.62 0.12 0.36 0.25 0.62">
+    <div class="ev-info">
+      <span class="kicker r" style="--d:0s">Середовище · знімки</span>
+      <h2 class="h1 sm"><span class="line split" style="--d:.08s">Сканер і ціль запущені</span></h2>
+      <div class="stepbox">
+        <div class="step-meta mono"><span>Крок <b class="sn">01</b> / <b class="stot">02</b></span><span class="fig-lbl"></span></div>
+        <p class="step-text"></p>
+        <div class="segs"></div>
+      </div>
+    </div>
+    <div class="ev-shot">
+      <figure class="glass window shot rg" style="--d:.3s" tabindex="0" role="button" aria-label="Відкрити скріншот на весь екран">
+        <div class="bar"><span class="lights"><i></i><i></i><i></i></span><span class="url mono shot-url"></span><span class="figno mono"></span></div>
+        <div class="shot-img"><img alt=""></div>
+        <span class="zoom mono">⤢ Збільшити</span>
+      </figure>
+    </div>
+    <div class="steps-data" hidden>
+      <div data-fig="assets/fig-01.png" data-cap="Рис. 1 — Стартовий екран OWASP ZAP 2.17.0." data-url="owasp zap · 2.17.0">Запустили OWASP ZAP 2.17.0 — стартовий екран сканера.</div>
+      <div data-fig="assets/fig-02.png" data-cap="Рис. 2 — OWASP Juice Shop відкрито в браузері: ціль доступна." data-url="localhost:3000">Відкрили OWASP Juice Shop у браузері на <code>localhost:3000</code> — ціль доступна.</div>
+    </div>
+  </section>
+
+  <!-- 06 · Розділ II -->
+  <section class="slide s-divider" data-title="Розділ II · Сканування" data-theme="dark" data-scrim="left" data-bh="1.0 -0.12 0.42 -0.28 0.95">
+    <div class="roman"><span class="r" style="--d:.1s">II</span></div>
+    <span class="kicker r" style="--d:0s">Розділ 02 · Сканування</span>
+    <h2 class="h1 big"><span class="line split" style="--d:.1s">Від анонімного</span><em class="line split" style="--d:.34s">до автентифікованого</em></h2>
+    <p class="goal r" style="--d:.8s">Спершу — базовий прохід без входу як точка відліку. Потім — контекст із JSON-автентифікацією, JWT-сесією та forced user, щоб сканер бачив закриту частину застосунку.</p>
+    <div class="divider-foot r" style="--d:1s"><span class="keyline"><span class="kk mono">Контекст</span><code>Juice Shop Lab</code></span></div>
+  </section>
+
+  <!-- 07 · Базове сканування -->
+  <section class="slide s-evidence" data-title="Базове сканування" data-theme="dark" data-scrim="left" data-bh="0.7 -0.42 0.3 0.15 0.62">
+    <div class="ev-info">
+      <span class="kicker r" style="--d:0s">Прохід 01 · без автентифікації</span>
+      <h2 class="h1 sm"><span class="line split" style="--d:.08s">Базове сканування</span></h2>
+      <div class="stepbox">
+        <div class="step-meta mono"><span>Крок <b class="sn">01</b> / <b class="stot">01</b></span><span class="fig-lbl"></span></div>
+        <p class="step-text"></p>
+        <div class="segs"></div>
+      </div>
+      <div class="metrics r" style="--d:.7s">
+        <div><b data-count="2702">2 702</b><span>активні запити</span></div>
+        <div><b data-count="278">278</b><span>записів оповіщень</span></div>
+        <div><b data-count="6">6</b><span>типів</span></div>
+      </div>
+    </div>
+    <div class="ev-shot">
+      <figure class="glass window shot rg" style="--d:.3s" tabindex="0" role="button" aria-label="Відкрити скріншот на весь екран">
+        <div class="bar"><span class="lights"><i></i><i></i><i></i></span><span class="url mono shot-url"></span><span class="figno mono"></span></div>
+        <div class="shot-img"><img alt=""></div>
+        <span class="zoom mono">⤢ Збільшити</span>
+      </figure>
+    </div>
+    <div class="steps-data" hidden>
+      <div data-fig="assets/fig-03.png" data-cap="Рис. 3 — Підсумок базового сканування." data-url="zap · baseline">Spider обійшов доступні сторінки, а Active Scan перевірив знайдені адреси. Ризики: 0 High, 112 Medium, 98 Low, 68 Informational.</div>
+    </div>
+  </section>
+
+  <!-- 08 · Контекст -->
+  <section class="slide s-cfg" data-title="Контекст Juice Shop Lab" data-theme="dark" data-scrim="left" data-bh="0.45 0.62 0.24 0.4 0.75">
+    <div class="cfg-left">
+      <span class="kicker r" style="--d:0s">Прохід 02 · налаштування</span>
+      <h2 class="h1"><span class="line split" style="--d:.08s">Контекст</span><span class="line split" style="--d:.3s"><em>Juice Shop Lab</em></span></h2>
+      <p class="lead r" style="--d:.8s">Щоб пройти за форму входу, сканер має знати спосіб входу, правила підтримання сесії й обліковий запис.</p>
+    </div>
+    <div class="glass cfg-card rg" style="--d:.4s">
+      <div class="cfg-title"><b>Juice Shop Lab</b><span class="mono">ZAP · context</span></div>
+      <div class="cfg-row r" style="--d:.7s"><span class="tag">Область</span><div class="v"><code>http://127.0.0.1:3000.*</code><small>Тестування обмежено цільовим сайтом</small></div></div>
+      <div class="cfg-row off r" style="--d:.78s"><span class="tag">Виключено</span><div class="v"><code>/rest/chatbot/.*</code><small>Маршрут не сканується в межах сценарію</small></div></div>
+      <div class="cfg-row r" style="--d:.86s"><span class="tag">Вхід</span><div class="v"><code>POST /rest/user/login</code><small>JSON-based Authentication · поля email і password</small></div></div>
+      <div class="cfg-row r" style="--d:.94s"><span class="tag">Сесія</span><div class="v"><code>Authorization: Bearer &lt;JWT&gt;</code><small>Токен, який повертає Juice Shop після входу</small></div></div>
+      <div class="cfg-row r" style="--d:1.02s"><span class="tag">Користувач</span><div class="v"><code>ZAP Juice Shop Lab User</code><small>Forced user · пароль до звіту не включався</small></div></div>
+    </div>
+  </section>
+
+  <!-- 09 · Налаштування: знімки -->
+  <section class="slide s-evidence" data-title="Налаштування контексту" data-theme="dark" data-scrim="left" data-bh="0.7 0.2 0.38 -0.15 0.62">
+    <div class="ev-info">
+      <span class="kicker r" style="--d:0s">Прохід 02 · хід роботи</span>
+      <h2 class="h1 sm"><span class="line split" style="--d:.08s">Налаштування контексту</span></h2>
+      <div class="stepbox">
+        <div class="step-meta mono"><span>Крок <b class="sn">01</b> / <b class="stot">08</b></span><span class="fig-lbl"></span></div>
+        <p class="step-text"></p>
+        <div class="segs"></div>
+      </div>
+      <p class="ev-note r" style="--d:.7s">Стрілками → ← гортаються кроки; клік по вікну відкриває знімок на весь екран.</p>
+    </div>
+    <div class="ev-shot">
+      <figure class="glass window shot rg" style="--d:.3s" tabindex="0" role="button" aria-label="Відкрити скріншот на весь екран">
+        <div class="bar"><span class="lights"><i></i><i></i><i></i></span><span class="url mono shot-url"></span><span class="figno mono"></span></div>
+        <div class="shot-img"><img alt=""></div>
+        <span class="zoom mono">⤢ Збільшити</span>
+      </figure>
+    </div>
+    <div class="steps-data" hidden>
+      <div data-fig="assets/fig-04.png" data-cap="Рис. 4 — Основні властивості контексту Juice Shop Lab." data-url="zap · context">Створили контекст <code>Juice Shop Lab</code> — основні властивості.</div>
+      <div data-fig="assets/fig-05.png" data-cap="Рис. 5 — Правило включення адрес Juice Shop до контексту." data-url="context · include">До області включили адреси <code>http://127.0.0.1:3000</code> — тестування не виходить за межі цілі.</div>
+      <div data-fig="assets/fig-06.png" data-cap="Рис. 6 — Виключений маршрут /rest/chatbot/." data-url="context · exclude">Виключили маршрут <code>/rest/chatbot/</code> регулярним виразом.</div>
+      <div data-fig="assets/fig-07.png" data-cap="Рис. 7 — Додатковий знімок параметрів контексту." data-url="context · parameters">Додатковий знімок параметрів контексту.</div>
+      <div data-fig="assets/fig-08.png" data-cap="Рис. 8 — Метод JSON-автентифікації ZAP." data-url="context · authentication">Вхід — JSON-based Authentication: <code>POST /rest/user/login</code>, поля <code>email</code> і <code>password</code>.</div>
+      <div data-fig="assets/fig-09.png" data-cap="Рис. 9 — Метод керування сесією." data-url="context · session">Сесію тримає заголовок <code>Authorization: Bearer</code> із JWT, який повертає Juice Shop.</div>
+      <div data-fig="assets/fig-10.png" data-cap="Рис. 10 — Призначений користувач для сканування." data-url="context · users">Створили й активували користувача <code>ZAP Juice Shop Lab User</code>.</div>
+      <div data-fig="assets/fig-11.png" data-cap="Рис. 11 — Увімкнений режим forced user." data-url="context · forced user">Увімкнули forced user — Spider і Active Scan ідуть від імені цього облікового запису.</div>
+    </div>
+  </section>
+
+  <!-- 10 · Розділ III -->
+  <section class="slide s-divider" data-title="Розділ III · Результати" data-theme="dark" data-scrim="left" data-bh="1.05 0.22 0.38 0.5 0.95">
+    <div class="roman"><span class="r" style="--d:.1s">III</span></div>
+    <span class="kicker r" style="--d:0s">Розділ 03 · Результати</span>
+    <h2 class="h1 big"><span class="line split" style="--d:.1s">Що дав</span><em class="line split" style="--d:.34s">контекст</em></h2>
+    <p class="goal r" style="--d:.8s">Повторний Spider і Active Scan від імені Juice Shop Lab User порівнюємо з базовим проходом: кількість запитів, оповіщень і їхніх типів.</p>
+    <div class="divider-foot r" style="--d:1s"><span class="keyline"><span class="kk mono">Приріст</span><code>+1 079 запитів · +3 типи</code></span></div>
+  </section>
+
+  <!-- 11 · Цифри -->
+  <section class="slide s-stat" data-title="Контекстний прохід у цифрах" data-theme="dark" data-scrim="full" data-bh="0 0.05 0.5 0.18 0.62">
+    <span class="kicker r" style="--d:0s">Контекстний прохід</span>
+    <div class="stat-hero">
+      <b class="big r" style="--d:.2s" data-count="3781">3 781</b>
+      <p class="r" style="--d:.5s">запит активного сканера — на <b>1 079</b> більше, ніж без автентифікації</p>
+    </div>
+    <div class="stat-row">
+      <div class="glass stat rg" style="--d:.8s"><b data-count="301">301</b><span>записів оповіщень</span><em>було 278</em></div>
+      <div class="glass stat rg" style="--d:.9s"><b data-count="9">9</b><span>типів оповіщень</span><em>було 6</em></div>
+      <div class="glass stat rg" style="--d:1s"><b data-count="1">1</b><span>High</span><em>було 0</em></div>
+    </div>
+  </section>
+
+  <!-- 12 · Ризики -->
+  <section class="slide s-risk" data-title="Розподіл ризиків" data-theme="dark" data-scrim="left" data-bh="1.3 0.1 0.3 -0.2 0.7">
+    <div class="risk-left">
+      <div style="display:flex;flex-direction:column;gap:22px">
+        <span class="kicker r" style="--d:0s">Порівняння проходів</span>
+        <h2 class="h1"><span class="line split" style="--d:.08s">Розподіл <em>ризиків</em></span></h2>
+      </div>
+      <div class="glass bars rg" style="--d:.35s">
+        <div class="bars-legend"><span class="a"><i></i>Базовий</span><span class="b"><i></i>Контекстний</span></div>
+        <div class="bar-row"><span class="lvl">High</span><div class="bar-pair"><i class="a" style="--v:0;--d:0s"></i><i class="b" style="--v:1;--d:0s"></i></div><span class="vals">0 → <b>1</b></span></div>
+        <div class="bar-row"><span class="lvl">Medium</span><div class="bar-pair"><i class="a" style="--v:112;--d:.08s"></i><i class="b" style="--v:119;--d:.08s"></i></div><span class="vals">112 → <b>119</b></span></div>
+        <div class="bar-row"><span class="lvl">Low</span><div class="bar-pair"><i class="a" style="--v:98;--d:.16s"></i><i class="b" style="--v:98;--d:.16s"></i></div><span class="vals">98 → <b>98</b></span></div>
+        <div class="bar-row"><span class="lvl">Informational</span><div class="bar-pair"><i class="a" style="--v:68;--d:.24s"></i><i class="b" style="--v:83;--d:.24s"></i></div><span class="vals">68 → <b>83</b></span></div>
+      </div>
+    </div>
+    <div class="newtypes">
+      <span class="kicker r" style="--d:.4s">Нові типи оповіщень</span>
+      <div class="glass nt rg" style="--d:.55s"><span class="num">Новий тип 01</span><h3>Authentication Request Identified</h3></div>
+      <div class="glass nt rg" style="--d:.63s"><span class="num">Новий тип 02</span><h3>Session Management Response Identified</h3></div>
+      <div class="glass nt hot rg" style="--d:.71s"><span class="badge">High · низька впевненість</span><h3>SQL Injection</h3><p>Перевіряємо вручну — далі.</p></div>
+    </div>
+  </section>
+
+  <!-- 13 · Результати: знімки -->
+  <section class="slide s-evidence" data-title="Підсумки сканування" data-theme="dark" data-scrim="left" data-bh="0.62 -0.2 0.34 0.3 0.62">
+    <div class="ev-info">
+      <span class="kicker r" style="--d:0s">Прохід 02 · підсумки</span>
+      <h2 class="h1 sm"><span class="line split" style="--d:.08s">Підсумки сканування</span></h2>
+      <div class="stepbox">
+        <div class="step-meta mono"><span>Крок <b class="sn">01</b> / <b class="stot">02</b></span><span class="fig-lbl"></span></div>
+        <p class="step-text"></p>
+        <div class="segs"></div>
+      </div>
+      <p class="ev-note r" style="--d:.7s">Одне оповіщення ZAP може мати кілька записів для різних URL, тому записів більше, ніж типів.</p>
+    </div>
+    <div class="ev-shot">
+      <figure class="glass window shot rg" style="--d:.3s" tabindex="0" role="button" aria-label="Відкрити скріншот на весь екран">
+        <div class="bar"><span class="lights"><i></i><i></i><i></i></span><span class="url mono shot-url"></span><span class="figno mono"></span></div>
+        <div class="shot-img"><img alt=""></div>
+        <span class="zoom mono">⤢ Збільшити</span>
+      </figure>
+    </div>
+    <div class="steps-data" hidden>
+      <div data-fig="assets/fig-12.png" data-cap="Рис. 12 — Підсумок сканування з налаштованим контекстом." data-url="zap · context summary">Контекстний прохід: 3 781 запит активного сканера, 301 запис оповіщень і 9 унікальних типів.</div>
+      <div data-fig="assets/fig-13.png" data-cap="Рис. 13 — Порівняння базового та контекстного проходів." data-url="zap · comparison">Порівняння: додалися Authentication Request Identified, Session Management Response Identified і SQL Injection.</div>
+    </div>
+  </section>
+
+  <!-- 14 · Розділ IV -->
+  <section class="slide s-divider" data-title="Розділ IV · Ручна перевірка" data-theme="dark" data-scrim="left" data-bh="0.95 0.08 0.44 0.15 0.95">
+    <div class="roman"><span class="r" style="--d:.1s">IV</span></div>
+    <span class="kicker r" style="--d:0s">Розділ 04 · Ручна перевірка</span>
+    <h2 class="h1 big"><span class="line split" style="--d:.1s">Довіряй,</span><em class="line split" style="--d:.34s">але перевіряй</em></h2>
+    <p class="goal r" style="--d:.8s">Три оповіщення ZAP відтворили вручну окремими запитами: відсутній CSP, wildcard CORS і SQL Injection у формі входу.</p>
+    <div class="divider-foot r" style="--d:1s"><span class="keyline"><span class="kk mono">Перевірки</span><code>CSP · CORS · SQL Injection</code></span></div>
+  </section>
+
+  <!-- 15 · Ручна перевірка: знімки -->
+  <section class="slide s-evidence" data-title="Ручне підтвердження" data-theme="dark" data-scrim="left" data-bh="0.7 0.25 0.36 -0.25 0.62">
+    <div class="ev-info">
+      <span class="kicker r" style="--d:0s">Ручна перевірка · хід роботи</span>
+      <h2 class="h1 sm"><span class="line split" style="--d:.08s">Ручне підтвердження</span></h2>
+      <div class="stepbox">
+        <div class="step-meta mono"><span>Крок <b class="sn">01</b> / <b class="stot">04</b></span><span class="fig-lbl"></span></div>
+        <p class="step-text"></p>
+        <div class="segs"></div>
+      </div>
+    </div>
+    <div class="ev-shot">
+      <figure class="glass window shot rg" style="--d:.3s" tabindex="0" role="button" aria-label="Відкрити скріншот на весь екран">
+        <div class="bar"><span class="lights"><i></i><i></i><i></i></span><span class="url mono shot-url"></span><span class="figno mono"></span></div>
+        <div class="shot-img"><img alt=""></div>
+        <span class="zoom mono">⤢ Збільшити</span>
+      </figure>
+    </div>
+    <div class="steps-data" hidden>
+      <div data-fig="assets/fig-14.png" data-cap="Рис. 14 — Результати ручного підтвердження знахідок." data-url="manual · checks">Зведення ручних перевірок: усі три знахідки ZAP підтверджено.</div>
+      <div data-fig="assets/fig-16.png" data-cap="Рис. 16 — Деталі оповіщення про відсутній CSP." data-url="alert · csp">CSP: запит <code>GET /</code> повертає HTTP 200 без заголовка <code>Content-Security-Policy</code>.</div>
+      <div data-fig="assets/fig-17.png" data-cap="Рис. 17 — Деталі оповіщення про CORS." data-url="alert · cors">CORS: <code>/robots.txt</code> з <code>Origin: https://attacker.example</code> відповідає <code>Access-Control-Allow-Origin: *</code>. Ресурс публічний — витоку даних це само по собі не доводить.</div>
+      <div data-fig="assets/fig-15.png" data-cap="Рис. 15 — Деталі оповіщення SQL Injection у ZAP." data-url="alert · sql injection">SQL Injection: ZAP позначив <code>POST /rest/user/login</code> як High із низькою впевненістю. Ручна перевірка — на наступному слайді.</div>
+    </div>
+  </section>
+
+  <!-- 16 · SQL Injection -->
+  <section class="slide s-sqli" data-title="SQL Injection" data-theme="light" data-bh="1.12 0.12 0.4 0.22 0.6">
+    <span class="kicker r" style="--d:0s">Ключова знахідка · POST /rest/user/login</span>
+    <div class="payload r" style="--d:.2s">' OR 1=1--<i class="caret"></i></div>
+    <div class="flow">
+      <div class="glass rg" style="--d:.5s"><span class="k">Поле email</span><b class="mono">' OR 1=1--</b></div>
+      <span class="arrow r" style="--d:.6s">→</span>
+      <div class="glass rg" style="--d:.65s"><span class="k">Пароль</span><b>неправильний</b></div>
+      <span class="arrow r" style="--d:.75s">→</span>
+      <div class="glass rg" style="--d:.8s"><span class="k">Відповідь</span><b class="mono">HTTP 200</b></div>
+      <span class="arrow r" style="--d:.9s">→</span>
+      <div class="glass rg" style="--d:.95s"><span class="k">Токен для</span><b class="mono">admin@juice-sh.op</b></div>
+    </div>
+    <h2 class="h1"><span class="line split" style="--d:1.1s">Обхід</span><em class="line split" style="--d:1.3s">автентифікації</em></h2>
+  </section>
+
+  <!-- 17 · Звіт -->
+  <section class="slide s-evidence" data-title="Звіт ZAP" data-theme="dark" data-scrim="left" data-bh="0.65 0.02 0.36 0.2 0.62">
+    <div class="ev-info">
+      <span class="kicker r" style="--d:0s">Звіт</span>
+      <h2 class="h1 sm"><span class="line split" style="--d:.08s">HTML-звіт OWASP ZAP</span></h2>
+      <div class="stepbox">
+        <div class="step-meta mono"><span>Крок <b class="sn">01</b> / <b class="stot">01</b></span><span class="fig-lbl"></span></div>
+        <p class="step-text"></p>
+        <div class="segs"></div>
+      </div>
+    </div>
+    <div class="ev-shot">
+      <figure class="glass window shot rg" style="--d:.3s" tabindex="0" role="button" aria-label="Відкрити скріншот на весь екран">
+        <div class="bar"><span class="lights"><i></i><i></i><i></i></span><span class="url mono shot-url"></span><span class="figno mono"></span></div>
+        <div class="shot-img"><img alt=""></div>
+        <span class="zoom mono">⤢ Збільшити</span>
+      </figure>
+    </div>
+    <div class="steps-data" hidden>
+      <div data-fig="assets/fig-18.png" data-cap="Рис. 18 — Згенерований HTML-звіт OWASP ZAP." data-url="zap · html report">Для контекстного проходу згенеровано HTML-звіт: узагальнення оповіщень і їхні деталі. Повні JSON-підсумки й записи знахідок збережено окремо.</div>
+    </div>
+  </section>
+
+  <!-- 18 · Висновки -->
+  <section class="slide s-concl" data-title="Висновки" data-theme="dark" data-scrim="full" data-bh="1.25 0.55 0.28 0.25 0.75">
+    <div class="head"><div>
+      <span class="kicker r" style="--d:0s">Висновки</span>
+      <h2 class="h1"><span class="line split" style="--d:.08s">Що <em>показала</em> робота</span></h2>
+    </div><p class="lead small r" style="--d:.5s">Автентифікований контекст розширює покриття сканера, а ручна перевірка відділяє реальний ризик від шуму.</p></div>
+    <div class="cards4">
+      <div class="c4 r" style="--d:1.0s"><span class="k mono">01</span><i class="ln"></i><h3>Середовище готове</h3><p>Docker, Juice Shop і ZAP; виконано базове та контекстне сканування.</p></div>
+      <div class="c4 r" style="--d:1.1s"><span class="k mono">02</span><i class="ln"></i><h3>Контекст працює</h3><p>JSON-вхід, JWT-сесія, forced user і виключення дали <b>+1 079</b> запитів і 3 нові типи оповіщень.</p></div>
+      <div class="c4 r" style="--d:1.2s"><span class="k mono">03</span><i class="ln"></i><h3>Підтверджено вручну</h3><p>Відсутній CSP, wildcard CORS на публічному ресурсі та SQL Injection.</p></div>
+      <div class="c4 key r" style="--d:1.3s"><span class="k mono">04</span><i class="ln"></i><h3>Найвищий вплив</h3><p>Обхід автентифікації через SQL Injection у полі входу.</p></div>
+    </div>
+  </section>
+
+  <!-- 19 · Рекомендації -->
+  <section class="slide s-cards" data-title="Що виправити" data-theme="dark" data-scrim="full" data-bh="-1.2 0.62 0.24 -0.2 0.7">
+    <div class="head"><div>
+      <span class="kicker r" style="--d:0s">Рекомендації · за порадами ZAP</span>
+      <h2 class="h1"><span class="line split" style="--d:.08s">Що <em>виправити</em></span></h2>
+    </div><p class="lead small r" style="--d:.5s">Кожне оповіщення ZAP містить рішення — для підтверджених знахідок вони такі.</p></div>
+    <div class="cards" style="--cols:3">
+      <article class="glass card sm rg" style="--d:.5s"><div class="card-top"><span class="glyph"></span><span class="num mono">SQL Injection</span></div><div><h3>Параметризовані запити</h3><p>Не склеювати SQL із введенням користувача: PreparedStatement або параметри, перевірка даних на сервері.</p></div></article>
+      <article class="glass card sm rg" style="--d:.58s"><div class="card-top"><span class="glyph"></span><span class="num mono">CSP</span></div><div><h3>Заголовок Content-Security-Policy</h3><p>Налаштувати CSP на вебсервері чи в застосунку, щоб обмежити джерела скриптів і стилів.</p></div></article>
+      <article class="glass card sm rg" style="--d:.66s"><div class="card-top"><span class="glyph"></span><span class="num mono">CORS</span></div><div><h3>Обмежити CORS</h3><p>Замість <code>*</code> — перелік довірених доменів, особливо для приватних ресурсів і запитів з обліковими даними.</p></div></article>
+    </div>
+  </section>
+
+  <!-- 20 · Дякую -->
+  <section class="slide s-thanks" data-title="Дякую" data-theme="dark" data-scrim="bottom" data-bh="0.8 0.28 0.5 0.22 1">
+    <h1 class="display">
+      <span class="line split" style="--d:.1s">Дякую</span>
+      <span class="line split" style="--d:.4s"><em>за увагу.</em></span>
+    </h1>
+    <div class="links">
+      <button class="big-btn rg" style="--d:.95s" data-go="0">На початок <span class="arr">↺</span></button>
+      <a class="big-btn ghost rg" style="--d:1.05s" href="https://owasp.org/www-project-juice-shop/" target="_blank" rel="noopener">OWASP Juice Shop <span class="arr">↗</span></a>
+    </div>
+    <div class="sign r mono" style="--d:1.2s">Студенти групи КБ-307 · НУ «Львівська політехніка» · 2026</div>
+  </section>
+
+</main>
+
+<header class="chrome chrome--top">
+  <button class="brand" data-go="0" aria-label="На початок">
+    <i class="brand-dot"></i><span class="brand-t">ZAP × Juice Shop</span>
+  </button>
+  <div class="now-label mono" aria-hidden="true"><span class="swap" id="nowLabel"></span></div>
+  <button class="round-btn glass" id="menuBtn" aria-label="Зміст" data-blur="8" data-refract="8">
+    <svg viewBox="0 0 20 20"><path d="M3 6h14M3 10h14M3 14h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+  </button>
+</header>
+
+<footer class="chrome chrome--bot">
+  <div class="counter mono"><span class="roll" id="cnt">01</span><span class="of">/ <b id="tot">00</b></span></div>
+  <div class="ticks" id="ticks" aria-hidden="true"></div>
+</footer>
+
+<nav class="menu" id="menu" aria-label="Зміст" hidden>
+  <div class="menu-head">
+    <span class="kicker">Зміст презентації</span>
+    <button class="round-btn glass" id="menuClose" aria-label="Закрити"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+  </div>
+  <ol class="menu-list" id="menuList"></ol>
+</nav>
+
+</div>
+</div>
+
+<div class="lightbox" id="lb" role="dialog" aria-modal="true" aria-label="Скріншот" hidden>
+  <img id="lbImg" alt="">
+  <div class="lb-cap mono" id="lbCap"></div>
+  <button class="round-btn lb-close" id="lbClose" aria-label="Закрити"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+</div>
+
+<div class="pre" id="pre" aria-hidden="true">
+  <div class="pre-in">
+    <i class="pre-dot"></i>
+    <span class="pre-k mono">Завантаження</span>
+    <span class="pre-n" id="preN">0</span>
+  </div>
+  <div class="pre-bar"><i id="preBar"></i></div>
+</div>
+
+<noscript><p style="padding:40px;color:#f4f2ed;position:relative">Для перегляду презентації увімкніть JavaScript.</p></noscript>
+
+<script src="js/background.js?v=1"></script>
+<script src="js/glass.js?v=1"></script>
+<script src="js/deck.js?v=1"></script>
 </body>
 </html>
