@@ -67,8 +67,9 @@ void main() {
   // ── гравітаційна лінза: фон біля діри відтягується назовні, з'являється кільце Ейнштейна
   float pull = Rs * Rs * 1.15 / r;
   vec2 bp = p - n * min(pull, r * 1.6);
-  // ── вихор: туманність закручується довкола, ближче — швидше
-  float sw = ph * .55 / (.35 + rr * rr * .12);
+  // ── вихор: застиглий спіральний закрут + повільне обертання всієї туманності як одного цілого.
+  //    (Різна швидкість для різних радіусів з часом накручувала б туманність у суцільні кільця.)
+  float sw = ph * .045 + 1.1 / (.6 + rr * rr * .18);
   bp = c + rot(sw) * (bp - c);
 
   // ── зорі
@@ -90,14 +91,14 @@ void main() {
 
   // ── гало: лінзований задній бік диска — концентричні волокна навколо тіні
   float a = atan(lb.y, lb.x);
-  float kep = ph * 1.6 * pow(max(rr, 1.), -1.5);
+  float kep = ph * .3 + .9 * pow(max(rr, 1.), -1.5);       // без накручування з часом
   vec2 dir = vec2(cos(a + kep), sin(a + kep));
   float fib = fbm(vec2(rr * 15., 0.) + dir * 1.35);
   float fib2 = fbm3(vec2(rr * 42., 3.) + dir * 2.4);
   float up = smoothstep(-.35, .85, lb.y / r);                 // верх яскравіший
   float dop = 1. + .28 * (lb.x / r);                           // доплер: один бік світліший
   float prof = smoothstep(.97, 1.03, rr) * (exp(-(rr - 1.) / .22) * .95 + exp(-(rr - 1.) / .55) * .45 + exp(-(rr - 1.) / 1.4) * .08);
-  float halo = prof * (.3 + .7 * up) * dop * (.25 + 1.5 * fib * fib + .55 * fib2 * fib2) * disk;
+  float halo = prof * (.3 + .7 * up) * dop * (.35 + 1.15 * fib * fib + .4 * fib2 * fib2) * disk;
   col += vec3(halo) * 1.7;
 
   // ── фотонне кільце
@@ -258,5 +259,6 @@ void main() {
   }
   requestAnimationFrame(frame);
 
+  api.warp = sec => { time += sec; phase += sec * .16; };   // службове: перемотати час
   api.debug = () => ({ cur: cur.map(v => +v.toFixed(3)), kick: +kick.toFixed(2), level, inv: +inv.toFixed(2) });
 })();
