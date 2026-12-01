@@ -38,7 +38,7 @@
     const data = $('.steps-data', el);
     if (!data) return;
     const steps = $$(':scope > div', data).map(d => ({
-      fig: d.dataset.fig, cap: d.dataset.cap, url: d.dataset.url, html: d.innerHTML
+      fig: d.dataset.fig, cap: d.dataset.cap, url: d.dataset.url, html: d.innerHTML, scare: 'scare' in d.dataset
     }));
     el._steps = steps;
     steps.forEach(s => allFigs.push(s.fig));
@@ -84,7 +84,7 @@
   function fit() { sc = Math.min(innerWidth / W, innerHeight / H); stage.style.setProperty('--sc', sc); }
   fit(); addEventListener('resize', fit);
 
-  /* ───────── скрімер: один раз за завантаження, на вході на слайд із data-scare.
+  /* ───────── скрімер: один раз за завантаження, на кроці крокера з data-scare (лише вперед).
      Вимкнути: ?noscare в адресі. Закрити раніше: Esc. ───────── */
   const scareEl = $('#scare'), scareVid = $('#scareVid'), scareBg = $('#scareBg');
   let scareOn = false, scared = /noscare/.test(location.search) || !scareEl;
@@ -118,7 +118,6 @@
     i = Math.max(0, Math.min(N - 1, i));
     if (i === cur) { if (slides[i]._steps) setStep(i, step); return; }
     const out = slides[cur], inn = slides[i];
-    if (inn.hasAttribute('data-scare') && cur === i - 1) scare();
     if (out) {
       out.classList.remove('is-active'); out.classList.add('is-leaving');
       clearTimeout(out._t);
@@ -159,6 +158,7 @@
     const dir = entering || prevK == null ? 0 : (k > prevK ? 1 : -1);
     stepOf.set(i, k);
     const st = steps[k];
+    if (st.scare && dir > 0 && prevK === k - 1) scare();   // скрімер на кроці вперед
     $('.sn', el).textContent = pad(k + 1);
     $('.fig-lbl', el).textContent = st.cap.split(' — ')[0];
     $('.figno', el).textContent = st.cap.split(' — ')[0];

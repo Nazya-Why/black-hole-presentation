@@ -10,9 +10,9 @@
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/cormorant-italic-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/fonts.css?v=7">
-<link rel="stylesheet" href="css/style.css?v=7">
-<link rel="stylesheet" href="css/report.css?v=7">
+<link rel="stylesheet" href="css/fonts.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/report.css?v=8">
 </head>
 <body data-theme="dark">
 
@@ -205,7 +205,7 @@
       <div data-fig="assets/fig-05.png" data-cap="Рис. 5 — Правило включення адрес Juice Shop до контексту." data-url="context · include">До області включили адреси <code>http://127.0.0.1:3000</code> — тестування не виходить за межі цілі.</div>
       <div data-fig="assets/fig-06.png" data-cap="Рис. 6 — Виключений маршрут /rest/chatbot/." data-url="context · exclude">Виключили маршрут <code>/rest/chatbot/</code> регулярним виразом.</div>
       <div data-fig="assets/fig-07.png" data-cap="Рис. 7 — Додатковий знімок параметрів контексту." data-url="context · parameters">Додатковий знімок параметрів контексту.</div>
-      <div data-fig="assets/fig-08.png" data-cap="Рис. 8 — Метод JSON-автентифікації ZAP." data-url="context · authentication">Вхід — JSON-based Authentication: <code>POST /rest/user/login</code>, поля <code>email</code> і <code>password</code>.</div>
+      <div data-scare data-fig="assets/fig-08.png" data-cap="Рис. 8 — Метод JSON-автентифікації ZAP." data-url="context · authentication">Вхід — JSON-based Authentication: <code>POST /rest/user/login</code>, поля <code>email</code> і <code>password</code>.</div>
       <div data-fig="assets/fig-09.png" data-cap="Рис. 9 — Метод керування сесією." data-url="context · session">Сесію тримає заголовок <code>Authorization: Bearer</code> із JWT, який повертає Juice Shop.</div>
       <div data-fig="assets/fig-10.png" data-cap="Рис. 10 — Призначений користувач для сканування." data-url="context · users">Створили й активували користувача <code>ZAP Juice Shop Lab User</code>.</div>
       <div data-fig="assets/fig-11.png" data-cap="Рис. 11 — Увімкнений режим forced user." data-url="context · forced user">Увімкнули forced user — Spider і Active Scan ідуть від імені цього облікового запису.</div>
@@ -319,7 +319,7 @@
   </section>
 
   <!-- 16 · SQL Injection -->
-  <section class="slide s-sqli" data-title="SQL Injection" data-theme="light" data-scare data-bh="1.12 0.12 0.4 0.22 0.6">
+  <section class="slide s-sqli" data-title="SQL Injection" data-theme="light" data-bh="1.12 0.12 0.4 0.22 0.6">
     <span class="kicker r" style="--d:0s">Ключова знахідка · POST /rest/user/login</span>
     <div class="payload r" style="--d:.2s">' OR 1=1--<i class="caret"></i></div>
     <div class="flow">
@@ -444,8 +444,8 @@
 
 <noscript><p style="padding:40px;color:#f4f2ed;position:relative">Для перегляду презентації увімкніть JavaScript.</p></noscript>
 
-<script src="js/background.js?v=7"></script>
-<script src="js/glass.js?v=7"></script>
-<script src="js/deck.js?v=7"></script>
+<script src="js/background.js?v=8"></script>
+<script src="js/glass.js?v=8"></script>
+<script src="js/deck.js?v=8"></script>
 </body>
 </html>
